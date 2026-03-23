@@ -1,0 +1,54 @@
+import React from "react";
+import { geoPath, geoEqualEarth, geoMercator } from "d3-geo";
+import styles from "../styles/worldmap_styles.module.css";
+// import { feature } from "topojson-client";
+
+export function WorldMap(props){
+    const {map, colormap, projection, width, height, data, hoveredLegend} = props;
+    let path = geoPath(geoEqualEarth()); // the default projection
+    if (projection==="geoEqualEath"){
+        path = geoPath(geoEqualEarth().fitSize([width, height], map));
+    }
+    if (projection==="geoMercator"){
+        path = geoPath(geoMercator().fitSize([width, height], map));
+    }
+    // console.log(path({type:"Sphere"}));
+    const filteredData = data.filter(d => d.income_grp === hoveredLegend);
+    const opacity = hoveredLegend ? 0.5 : 1;
+    console.log(hoveredLegend);
+    console.log("opacity country", opacity);
+    return <g>
+            <path className={styles.sphere} d={path({type: 'Sphere'})} />
+               
+            { map.features.map( feature => {
+                const country = data.filter( d => d.gu_a3 === feature.properties.a3); // Todo: apply string methods to remove spaces
+                if (country[0]){
+                    return <path key={feature.properties.name+"boundary"} className={styles.boundary} 
+                d={path(feature)} opacity={opacity}
+                style={{fill:colormap(country[0].income_grp)}}/>}
+                else {
+                    return <path key={feature.properties.name+"boundary"} className={styles.boundary} 
+                d={path(feature)} opacity={opacity}/>} 
+                }
+            )}
+            {map.features.map( feature => {
+                const country = filteredData.filter( d => d.geounit === feature.properties.name);
+                {/* console.log(country); */}
+                if (country[0]){
+                    {/* console.log(country); */}
+                    return <path key={feature.properties.name+"boundary"} className={styles.boundary} 
+                    d={path(feature)} 
+                    style={{fill: colormap(country[0].income_grp)}} />}
+                else {
+                    if (hoveredLegend==="6. Unknown") {
+                        const country = data.filter( d => d.geounit === feature.properties.name);
+                        if (!country[0]) {
+                            return <path key={feature.properties.name+"boundary"} className={styles.boundary} 
+                            d={path(feature)} style={{fill:"black"}}/>
+                        }
+                    }
+                       return <g key={feature.properties.name+"boundary"}></g> 
+                    }
+            })}
+        </g>
+}
